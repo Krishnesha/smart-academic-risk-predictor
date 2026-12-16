@@ -1,9 +1,23 @@
 
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #include <math.h>
+#include <float.h>
 
+#define FILE_NAME "students.csv"
+#define MAX_NAME 50
 #define N 15
 #define K 3
+
+typedef struct {
+    int id;
+    char name[MAX_NAME];
+    double attendance;
+    double marks;
+    double assignments;
+    double hours;
+} Student;
 
 typedef struct {
     double attendance;
@@ -11,9 +25,10 @@ typedef struct {
     double assignments;
     double hours;
     int category;
-} Student;
+} TrainingData;
 
-Student training[N] = {
+/* Synthetic demonstration training data */
+TrainingData training[N] = {
     {95, 90, 95, 6, 0},
     {90, 85, 90, 5, 0},
     {88, 92, 100, 7, 0},
@@ -39,106 +54,329 @@ const char *labels[] = {
     "HIGH SUPPORT PRIORITY"
 };
 
-double distance(Student a, Student b) {
+/* Read a complete line */
+void readLine(char *buffer, int size) {
+    if (fgets(buffer, size, stdin) == NULL) {
+        printf("Input error.\n");
+        exit(1);
+    }
+
+    buffer[strcspn(buffer, "\n")] = '\0';
+}
+
+/* Read and validate integer input */
+int readInt(const char *message) {
+    char buffer[100], *end;
+    long value;
+
+    while (1) {
+        printf("%s", message);
+        readLine(buffer, sizeof(buffer));
+
+        value = strtol(buffer, &end, 10);
+
+        while (*end == ' ') end++;
+
+        if (end != buffer && *end == '\0' &&
+            value >= 0 && value <= 2147483647L) {
+            return (int)value;
+        }
+
+        printf("Invalid input. Enter a valid number.\n");
+    }
+}
+
+/* Read and validate decimal input */
+double readDouble(const char *message,
+                  double min, double max) {
+    char buffer[100], *end;
+    double value;
+
+    while (1) {
+        printf("%s", message);
+        readLine(buffer, sizeof(buffer));
+
+        value = strtod(buffer, &end);
+
+        while (*end == ' ') end++;
+
+        if (end != buffer && *end == '\0' &&
+            isfinite(value) && value >= min && value <= max) {
+            return value;
+        }
+
+        printf("Enter a value between %.1f and %.1f.\n",
+               min, max);
+    }
+}
+
+/* Check whether student ID already exists */
+int idExists(int id) {
+    FILE *fp = fopen(FILE_NAME, "r");
+    Student s;
+
+    if (fp == NULL)
+        return 0;
+
+    while (fscanf(fp,
+        "%d,%49[^,],%lf,%lf,%lf,%lf\n",
+        &s.id, s.name, &s.attendance,
+        &s.marks, &s.assignments, &s.hours) == 6) {
+
+        if (s.id == id) {
+            fclose(fp);
+            return 1;
+        }
+    }
+
+    fclose(fp);
+    return 0;
+}
+
+/* Register a student */
+void addStudent() {
+    Student s;
+
+    printf("\n========== STUDENT REGISTRATION ==========\n");
+
+    while (1) {
+        s.id = readInt("Enter Student ID: ");
+
+        if (!idExists(s.id))
+            break;
+
+        printf("This ID already exists. Try another.\n");
+    }
+
+    do {
+        printf("Enter Student Name: ");
+        readLine(s.name, sizeof(s.name));
+
+        if (strlen(s.name) == 0 ||
+            strchr(s.name, ',') != NULL) {
+            printf("Enter a valid name without commas.\n");
+        }
+    } while (strlen(s.name) == 0 ||
+             strchr(s.name, ',') != NULL);
+
+    s.attendance =
+        readDouble("Attendance (0-100): ", 0, 100);
+
+    s.marks =
+        readDouble("Internal Marks (0-100): ", 0, 100);
+
+    s.assignments =
+        readDouble("Assignment Completion (0-100): ", 0, 100);
+
+    s.hours =
+        readDouble("Daily Study Hours (0-10): ", 0, 10);
+
+    FILE *fp = fopen(FILE_NAME, "a");
+
+    if (fp == NULL) {
+        printf("Unable to open database.\n");
+        return;
+    }
+
+    fprintf(fp, "%d,%s,%.2f,%.2f,%.2f,%.2f\n",
+        s.id, s.name, s.attendance,
+        s.marks, s.assignments, s.hours);
+
+    fclose(fp);
+
+    printf("\nStudent registered successfully!\n");
+}
+
+/* Display all students */
+void viewStudents() {
+    FILE *fp = fopen(FILE_NAME, "r");
+    Student s;
+    int found = 0;
+
+    if (fp == NULL) {
+        printf("\nNo student records found.\n");
+        return;
+    }
+
+    printf("\n========== STUDENT RECORDS ==========\n");
+
+    printf("%-8s %-20s %-12s %-10s\n",
+           "ID", "NAME", "ATTENDANCE", "MARKS");
+
+    while (fscanf(fp,
+        "%d,%49[^,],%lf,%lf,%lf,%lf\n",
+        &s.id, s.name, &s.attendance,
+        &s.marks, &s.assignments, &s.hours) == 6) {
+
+        printf("%-8d %-20s %-12.1f %-10.1f\n",
+               s.id, s.name, s.attendance, s.marks);
+
+        found = 1;
+    }
+
+    if (!found)
+        printf("No student records found.\n");
+
+    fclose(fp);
+}
+
+/* Calculate normalized Euclidean distance */
+double calculateDistance(Student s, TrainingData t) {
     return sqrt(
-        pow((a.attendance - b.attendance) / 100.0, 2) +
-        pow((a.marks - b.marks) / 100.0, 2) +
-        pow((a.assignments - b.assignments) / 100.0, 2) +
-        pow((a.hours - b.hours) / 10.0, 2)
+        pow((s.attendance - t.attendance) / 100.0, 2) +
+        pow((s.marks - t.marks) / 100.0, 2) +
+        pow((s.assignments - t.assignments) / 100.0, 2) +
+        pow((s.hours - t.hours) / 10.0, 2)
     );
 }
 
-void predict(Student input) {
-    double distances[N];
-    int count[3] = {0, 0, 0};
-    int nearest = 0;
+/* KNN prediction */
+int predictCategory(Student s) {
+    double nearestDistance[K];
+    int nearestCategory[K];
+
+    for (int i = 0; i < K; i++) {
+        nearestDistance[i] = DBL_MAX;
+        nearestCategory[i] = -1;
+    }
 
     for (int i = 0; i < N; i++) {
-        distances[i] = distance(input, training[i]);
-    }
+        double d = calculateDistance(s, training[i]);
 
-    // Find K nearest neighbours
-    for (int i = 0; i < K; i++) {
-        for (int j = i + 1; j < N; j++) {
-            if (distances[j] < distances[i]) {
-                double temp = distances[i];
-                distances[i] = distances[j];
-                distances[j] = temp;
+        for (int j = 0; j < K; j++) {
+            if (d < nearestDistance[j]) {
 
-                Student tempStudent = training[i];
-                training[i] = training[j];
-                training[j] = tempStudent;
+                for (int m = K - 1; m > j; m--) {
+                    nearestDistance[m] = nearestDistance[m - 1];
+                    nearestCategory[m] = nearestCategory[m - 1];
+                }
+
+                nearestDistance[j] = d;
+                nearestCategory[j] = training[i].category;
+                break;
             }
         }
-        count[training[i].category]++;
     }
 
-    // Majority voting
-    int result = training[0].category;
-    for (int i = 0; i < 3; i++) {
-        if (count[i] > count[result]) {
+    int votes[3] = {0, 0, 0};
+
+    for (int i = 0; i < K; i++)
+        votes[nearestCategory[i]]++;
+
+    int result = 0;
+
+    for (int i = 1; i < 3; i++) {
+        if (votes[i] > votes[result])
             result = i;
+    }
+
+    return result;
+}
+
+/* Generate prediction report */
+void analyzeStudent() {
+    FILE *fp = fopen(FILE_NAME, "r");
+    Student s;
+    int id, found = 0;
+
+    if (fp == NULL) {
+        printf("\nNo student database available.\n");
+        return;
+    }
+
+    id = readInt("\nEnter Student ID to analyse: ");
+
+    while (fscanf(fp,
+        "%d,%49[^,],%lf,%lf,%lf,%lf\n",
+        &s.id, s.name, &s.attendance,
+        &s.marks, &s.assignments, &s.hours) == 6) {
+
+        if (s.id == id) {
+            found = 1;
+            break;
         }
     }
 
-    printf("\n========== PREDICTION ==========\n");
-    printf("Result: %s\n", labels[result]);
+    fclose(fp);
+
+    if (!found) {
+        printf("Student not found.\n");
+        return;
+    }
+
+    int result = predictCategory(s);
+
+    printf("\n========== ACADEMIC ANALYSIS ==========\n");
+    printf("Student Name: %s\n", s.name);
+    printf("Student ID: %d\n", s.id);
+
+    printf("Attendance: %.2f%%\n", s.attendance);
+    printf("Internal Marks: %.2f\n", s.marks);
+    printf("Assignments: %.2f%%\n", s.assignments);
+    printf("Study Hours: %.2f\n", s.hours);
+
+    printf("\nKNN Prediction: %s\n", labels[result]);
 
     printf("\nImprovement Suggestions:\n");
 
-    if (input.attendance < 75)
+    if (s.attendance < 75)
         printf("- Work towards improving attendance.\n");
 
-    if (input.marks < 60)
+    if (s.marks < 60)
         printf("- Practise subjects and revise regularly.\n");
 
-    if (input.assignments < 70)
-        printf("- Try to complete pending assignments.\n");
+    if (s.assignments < 70)
+        printf("- Complete pending assignments.\n");
 
-    if (input.hours < 3)
-        printf("- Consider following a regular study schedule.\n");
+    if (s.hours < 3)
+        printf("- Follow a regular study schedule.\n");
 
-    if (input.attendance >= 75 &&
-        input.marks >= 60 &&
-        input.assignments >= 70 &&
-        input.hours >= 3)
+    if (s.attendance >= 75 && s.marks >= 60 &&
+        s.assignments >= 70 && s.hours >= 3)
         printf("- Maintain your current study routine.\n");
 
-    printf("\nNote: This is an educational prototype.\n");
+    printf("\nNote: Demonstration model, not a validated "
+           "academic assessment.\n");
 }
 
+/* Main menu */
 int main() {
-    Student s;
+    int choice;
 
-    printf("====================================\n");
-    printf("  SMART ACADEMIC RISK PREDICTOR\n");
-    printf("====================================\n");
+    while (1) {
+        printf("\n");
+        printf("==========================================\n");
+        printf("       SMART ACADEMIC RISK PREDICTOR\n");
+        printf("==========================================\n");
 
-    printf("\nEnter Attendance (0-100): ");
-    if (scanf("%lf", &s.attendance) != 1)
-        return 1;
+        printf("1. Register Student\n");
+        printf("2. View All Students\n");
+        printf("3. Analyse Student Performance\n");
+        printf("4. Exit\n");
 
-    printf("Enter Internal Marks (0-100): ");
-    if (scanf("%lf", &s.marks) != 1)
-        return 1;
+        printf("==========================================\n");
 
-    printf("Enter Assignment Completion (0-100): ");
-    if (scanf("%lf", &s.assignments) != 1)
-        return 1;
+        choice = readInt("Enter your choice: ");
 
-    printf("Enter Daily Study Hours (0-10): ");
-    if (scanf("%lf", &s.hours) != 1)
-        return 1;
+        switch (choice) {
+            case 1:
+                addStudent();
+                break;
 
-    if (s.attendance < 0 || s.attendance > 100 ||
-        s.marks < 0 || s.marks > 100 ||
-        s.assignments < 0 || s.assignments > 100 ||
-        s.hours < 0 || s.hours > 10) {
-        printf("Invalid input! Please enter values in range.\n");
-        return 1;
+            case 2:
+                viewStudents();
+                break;
+
+            case 3:
+                analyzeStudent();
+                break;
+
+            case 4:
+                printf("\nThank you for using the system!\n");
+                return 0;
+
+            default:
+                printf("\nInvalid choice. Try again.\n");
+        }
     }
-
-    predict(s);
-
-    return 0;
 }
