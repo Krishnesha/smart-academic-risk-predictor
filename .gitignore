@@ -1,0 +1,4 @@
+main
+predictor
+*.o
+.DS_Store
