@@ -6,6 +6,7 @@
 #include <float.h>
 
 #define FILE_NAME "students.csv"
+#define TEMP_FILE "students.tmp"
 #define MAX_NAME 50
 #define N 15
 #define K 3
@@ -20,32 +21,23 @@ typedef struct {
 } Student;
 
 typedef struct {
-    double attendance;
-    double marks;
-    double assignments;
-    double hours;
+    double attendance, marks, assignments, hours;
     int category;
 } TrainingData;
 
-/* Synthetic demonstration training data */
+/* Demonstration training dataset */
 TrainingData training[N] = {
-    {95, 90, 95, 6, 0},
-    {90, 85, 90, 5, 0},
-    {88, 92, 100, 7, 0},
-    {85, 80, 85, 4, 0},
-    {92, 88, 90, 6, 0},
+    {95,90,95,6,0}, {90,85,90,5,0},
+    {88,92,100,7,0}, {85,80,85,4,0},
+    {92,88,90,6,0},
 
-    {75, 65, 70, 3, 1},
-    {78, 60, 65, 2, 1},
-    {70, 68, 75, 3, 1},
-    {80, 70, 60, 4, 1},
-    {72, 62, 70, 2, 1},
+    {75,65,70,3,1}, {78,60,65,2,1},
+    {70,68,75,3,1}, {80,70,60,4,1},
+    {72,62,70,2,1},
 
-    {45, 35, 30, 1, 2},
-    {50, 40, 35, 1, 2},
-    {55, 30, 40, 2, 2},
-    {40, 45, 25, 1, 2},
-    {60, 38, 30, 1, 2}
+    {45,35,30,1,2}, {50,40,35,1,2},
+    {55,30,40,2,2}, {40,45,25,1,2},
+    {60,38,30,1,2}
 };
 
 const char *labels[] = {
@@ -54,7 +46,8 @@ const char *labels[] = {
     "HIGH SUPPORT PRIORITY"
 };
 
-/* Read a complete line */
+/* Input functions */
+
 void readLine(char *buffer, int size) {
     if (fgets(buffer, size, stdin) == NULL) {
         printf("Input error.\n");
@@ -64,7 +57,6 @@ void readLine(char *buffer, int size) {
     buffer[strcspn(buffer, "\n")] = '\0';
 }
 
-/* Read and validate integer input */
 int readInt(const char *message) {
     char buffer[100], *end;
     long value;
@@ -78,15 +70,13 @@ int readInt(const char *message) {
         while (*end == ' ') end++;
 
         if (end != buffer && *end == '\0' &&
-            value >= 0 && value <= 2147483647L) {
+            value >= 0 && value <= 2147483647L)
             return (int)value;
-        }
 
-        printf("Invalid input. Enter a valid number.\n");
+        printf("Invalid number. Try again.\n");
     }
 }
 
-/* Read and validate decimal input */
 double readDouble(const char *message,
                   double min, double max) {
     char buffer[100], *end;
@@ -101,28 +91,61 @@ double readDouble(const char *message,
         while (*end == ' ') end++;
 
         if (end != buffer && *end == '\0' &&
-            isfinite(value) && value >= min && value <= max) {
+            isfinite(value) && value >= min && value <= max)
             return value;
-        }
 
         printf("Enter a value between %.1f and %.1f.\n",
                min, max);
     }
 }
 
-/* Check whether student ID already exists */
+void readName(char *name) {
+    do {
+        printf("Enter Student Name: ");
+        readLine(name, MAX_NAME);
+
+        if (strlen(name) == 0 || strchr(name, ',') != NULL)
+            printf("Enter a valid name without commas.\n");
+
+    } while (strlen(name) == 0 || strchr(name, ',') != NULL);
+}
+
+void inputAcademicDetails(Student *s) {
+    s->attendance =
+        readDouble("Attendance (0-100): ", 0, 100);
+
+    s->marks =
+        readDouble("Internal Marks (0-100): ", 0, 100);
+
+    s->assignments =
+        readDouble("Assignment Completion (0-100): ", 0, 100);
+
+    s->hours =
+        readDouble("Daily Study Hours (0-10): ", 0, 10);
+}
+
+/* Database functions */
+
+int readStudent(FILE *fp, Student *s) {
+    return fscanf(fp,
+        "%d,%49[^,],%lf,%lf,%lf,%lf\n",
+        &s->id, s->name, &s->attendance,
+        &s->marks, &s->assignments, &s->hours) == 6;
+}
+
+void saveStudent(FILE *fp, Student s) {
+    fprintf(fp, "%d,%s,%.2f,%.2f,%.2f,%.2f\n",
+        s.id, s.name, s.attendance,
+        s.marks, s.assignments, s.hours);
+}
+
 int idExists(int id) {
     FILE *fp = fopen(FILE_NAME, "r");
     Student s;
 
-    if (fp == NULL)
-        return 0;
+    if (!fp) return 0;
 
-    while (fscanf(fp,
-        "%d,%49[^,],%lf,%lf,%lf,%lf\n",
-        &s.id, s.name, &s.attendance,
-        &s.marks, &s.assignments, &s.hours) == 6) {
-
+    while (readStudent(fp, &s)) {
         if (s.id == id) {
             fclose(fp);
             return 1;
@@ -133,84 +156,84 @@ int idExists(int id) {
     return 0;
 }
 
-/* Register a student */
+int findStudent(int id, Student *result) {
+    FILE *fp = fopen(FILE_NAME, "r");
+    Student s;
+
+    if (!fp) return 0;
+
+    while (readStudent(fp, &s)) {
+        if (s.id == id) {
+            *result = s;
+            fclose(fp);
+            return 1;
+        }
+    }
+
+    fclose(fp);
+    return 0;
+}
+
+void displayStudent(Student s) {
+    printf("\n========== STUDENT DETAILS ==========\n");
+    printf("ID: %d\n", s.id);
+    printf("Name: %s\n", s.name);
+    printf("Attendance: %.2f%%\n", s.attendance);
+    printf("Internal Marks: %.2f\n", s.marks);
+    printf("Assignments: %.2f%%\n", s.assignments);
+    printf("Study Hours: %.2f\n", s.hours);
+}
+
+/* Feature 1: Register student */
+
 void addStudent() {
     Student s;
 
-    printf("\n========== STUDENT REGISTRATION ==========\n");
+    printf("\n========== REGISTER STUDENT ==========\n");
 
     while (1) {
         s.id = readInt("Enter Student ID: ");
 
-        if (!idExists(s.id))
-            break;
+        if (!idExists(s.id)) break;
 
-        printf("This ID already exists. Try another.\n");
+        printf("ID already exists. Try another.\n");
     }
 
-    do {
-        printf("Enter Student Name: ");
-        readLine(s.name, sizeof(s.name));
-
-        if (strlen(s.name) == 0 ||
-            strchr(s.name, ',') != NULL) {
-            printf("Enter a valid name without commas.\n");
-        }
-    } while (strlen(s.name) == 0 ||
-             strchr(s.name, ',') != NULL);
-
-    s.attendance =
-        readDouble("Attendance (0-100): ", 0, 100);
-
-    s.marks =
-        readDouble("Internal Marks (0-100): ", 0, 100);
-
-    s.assignments =
-        readDouble("Assignment Completion (0-100): ", 0, 100);
-
-    s.hours =
-        readDouble("Daily Study Hours (0-10): ", 0, 10);
+    readName(s.name);
+    inputAcademicDetails(&s);
 
     FILE *fp = fopen(FILE_NAME, "a");
 
-    if (fp == NULL) {
-        printf("Unable to open database.\n");
+    if (!fp) {
+        printf("Database error.\n");
         return;
     }
 
-    fprintf(fp, "%d,%s,%.2f,%.2f,%.2f,%.2f\n",
-        s.id, s.name, s.attendance,
-        s.marks, s.assignments, s.hours);
-
+    saveStudent(fp, s);
     fclose(fp);
 
     printf("\nStudent registered successfully!\n");
 }
 
-/* Display all students */
+/* Feature 2: View students */
+
 void viewStudents() {
     FILE *fp = fopen(FILE_NAME, "r");
     Student s;
     int found = 0;
 
-    if (fp == NULL) {
+    if (!fp) {
         printf("\nNo student records found.\n");
         return;
     }
 
-    printf("\n========== STUDENT RECORDS ==========\n");
-
+    printf("\n========== ALL STUDENTS ==========\n");
     printf("%-8s %-20s %-12s %-10s\n",
            "ID", "NAME", "ATTENDANCE", "MARKS");
 
-    while (fscanf(fp,
-        "%d,%49[^,],%lf,%lf,%lf,%lf\n",
-        &s.id, s.name, &s.attendance,
-        &s.marks, &s.assignments, &s.hours) == 6) {
-
+    while (readStudent(fp, &s)) {
         printf("%-8d %-20s %-12.1f %-10.1f\n",
-               s.id, s.name, s.attendance, s.marks);
-
+            s.id, s.name, s.attendance, s.marks);
         found = 1;
     }
 
@@ -220,7 +243,8 @@ void viewStudents() {
     fclose(fp);
 }
 
-/* Calculate normalized Euclidean distance */
+/* Feature 3: KNN prediction */
+
 double calculateDistance(Student s, TrainingData t) {
     return sqrt(
         pow((s.attendance - t.attendance) / 100.0, 2) +
@@ -230,7 +254,6 @@ double calculateDistance(Student s, TrainingData t) {
     );
 }
 
-/* KNN prediction */
 int predictCategory(Student s) {
     double nearestDistance[K];
     int nearestCategory[K];
@@ -245,7 +268,6 @@ int predictCategory(Student s) {
 
         for (int j = 0; j < K; j++) {
             if (d < nearestDistance[j]) {
-
                 for (int m = K - 1; m > j; m--) {
                     nearestDistance[m] = nearestDistance[m - 1];
                     nearestCategory[m] = nearestCategory[m - 1];
@@ -265,65 +287,36 @@ int predictCategory(Student s) {
 
     int result = 0;
 
-    for (int i = 1; i < 3; i++) {
+    for (int i = 1; i < 3; i++)
         if (votes[i] > votes[result])
             result = i;
-    }
 
     return result;
 }
 
-/* Generate prediction report */
+/* Feature 4: Analyse student */
+
 void analyzeStudent() {
-    FILE *fp = fopen(FILE_NAME, "r");
+    int id = readInt("\nEnter Student ID: ");
     Student s;
-    int id, found = 0;
 
-    if (fp == NULL) {
-        printf("\nNo student database available.\n");
-        return;
-    }
-
-    id = readInt("\nEnter Student ID to analyse: ");
-
-    while (fscanf(fp,
-        "%d,%49[^,],%lf,%lf,%lf,%lf\n",
-        &s.id, s.name, &s.attendance,
-        &s.marks, &s.assignments, &s.hours) == 6) {
-
-        if (s.id == id) {
-            found = 1;
-            break;
-        }
-    }
-
-    fclose(fp);
-
-    if (!found) {
+    if (!findStudent(id, &s)) {
         printf("Student not found.\n");
         return;
     }
 
+    displayStudent(s);
+
     int result = predictCategory(s);
 
-    printf("\n========== ACADEMIC ANALYSIS ==========\n");
-    printf("Student Name: %s\n", s.name);
-    printf("Student ID: %d\n", s.id);
-
-    printf("Attendance: %.2f%%\n", s.attendance);
-    printf("Internal Marks: %.2f\n", s.marks);
-    printf("Assignments: %.2f%%\n", s.assignments);
-    printf("Study Hours: %.2f\n", s.hours);
-
     printf("\nKNN Prediction: %s\n", labels[result]);
-
     printf("\nImprovement Suggestions:\n");
 
     if (s.attendance < 75)
         printf("- Work towards improving attendance.\n");
 
     if (s.marks < 60)
-        printf("- Practise subjects and revise regularly.\n");
+        printf("- Revise subjects regularly.\n");
 
     if (s.assignments < 70)
         printf("- Complete pending assignments.\n");
@@ -335,43 +328,203 @@ void analyzeStudent() {
         s.assignments >= 70 && s.hours >= 3)
         printf("- Maintain your current study routine.\n");
 
-    printf("\nNote: Demonstration model, not a validated "
-           "academic assessment.\n");
+    printf("\nNote: Educational demonstration model.\n");
+}
+
+/* Feature 5: Search student */
+
+void searchStudent() {
+    int id = readInt("\nEnter Student ID to search: ");
+    Student s;
+
+    if (findStudent(id, &s)) {
+        printf("\nStudent found!\n");
+        displayStudent(s);
+    } else {
+        printf("\nStudent not found.\n");
+    }
+}
+
+/* Replace database using temporary file */
+
+int replaceDatabase() {
+    if (remove(FILE_NAME) != 0) {
+        printf("Could not replace database file.\n");
+        return 0;
+    }
+
+    if (rename(TEMP_FILE, FILE_NAME) != 0) {
+        printf("Could not rename temporary database.\n");
+        return 0;
+    }
+
+    return 1;
+}
+
+/* Feature 6: Update student */
+
+void updateStudent() {
+    int id = readInt("\nEnter Student ID to update: ");
+
+    FILE *fp = fopen(FILE_NAME, "r");
+    FILE *temp = fopen(TEMP_FILE, "w");
+
+    if (!fp || !temp) {
+        if (fp) fclose(fp);
+        if (temp) fclose(temp);
+        printf("Database could not be opened.\n");
+        return;
+    }
+
+    Student s;
+    int found = 0;
+
+    while (readStudent(fp, &s)) {
+        if (s.id == id) {
+            found = 1;
+
+            printf("\nCurrent student information:\n");
+            displayStudent(s);
+
+            printf("\nEnter updated information:\n");
+            readName(s.name);
+            inputAcademicDetails(&s);
+        }
+
+        saveStudent(temp, s);
+    }
+
+    fclose(fp);
+    fclose(temp);
+
+    if (!found) {
+        remove(TEMP_FILE);
+        printf("Student not found.\n");
+        return;
+    }
+
+    if (replaceDatabase())
+        printf("\nStudent updated successfully!\n");
+}
+
+/* Feature 7: Delete student */
+
+void deleteStudent() {
+    int id = readInt("\nEnter Student ID to delete: ");
+
+    FILE *fp = fopen(FILE_NAME, "r");
+    FILE *temp = fopen(TEMP_FILE, "w");
+
+    if (!fp || !temp) {
+        if (fp) fclose(fp);
+        if (temp) fclose(temp);
+        printf("Database could not be opened.\n");
+        return;
+    }
+
+    Student s;
+    int found = 0;
+
+    while (readStudent(fp, &s)) {
+        if (s.id == id) {
+            found = 1;
+            continue;
+        }
+
+        saveStudent(temp, s);
+    }
+
+    fclose(fp);
+    fclose(temp);
+
+    if (!found) {
+        remove(TEMP_FILE);
+        printf("Student not found.\n");
+        return;
+    }
+
+    if (replaceDatabase())
+        printf("\nStudent deleted successfully!\n");
+}
+
+/* Feature 8: Academic statistics */
+
+void showStatistics() {
+    FILE *fp = fopen(FILE_NAME, "r");
+    Student s;
+
+    if (!fp) {
+        printf("\nNo student records available.\n");
+        return;
+    }
+
+    int total = 0;
+    int categoryCount[3] = {0, 0, 0};
+    double totalMarks = 0;
+    double totalAttendance = 0;
+
+    while (readStudent(fp, &s)) {
+        int category = predictCategory(s);
+
+        total++;
+        categoryCount[category]++;
+        totalMarks += s.marks;
+        totalAttendance += s.attendance;
+    }
+
+    fclose(fp);
+
+    if (total == 0) {
+        printf("\nNo student records available.\n");
+        return;
+    }
+
+    printf("\n========== ACADEMIC STATISTICS ==========\n");
+    printf("Total Students: %d\n", total);
+    printf("Average Marks: %.2f\n", totalMarks / total);
+    printf("Average Attendance: %.2f%%\n",
+           totalAttendance / total);
+
+    printf("\nPrediction Categories:\n");
+
+    for (int i = 0; i < 3; i++) {
+        printf("%s: %d\n", labels[i], categoryCount[i]);
+    }
 }
 
 /* Main menu */
+
 int main() {
     int choice;
 
     while (1) {
-        printf("\n");
-        printf("==========================================\n");
+        printf("\n==========================================\n");
         printf("       SMART ACADEMIC RISK PREDICTOR\n");
         printf("==========================================\n");
 
         printf("1. Register Student\n");
         printf("2. View All Students\n");
         printf("3. Analyse Student Performance\n");
-        printf("4. Exit\n");
+        printf("4. Search Student\n");
+        printf("5. Update Student\n");
+        printf("6. Delete Student\n");
+        printf("7. Academic Statistics\n");
+        printf("8. Exit\n");
 
         printf("==========================================\n");
 
         choice = readInt("Enter your choice: ");
 
         switch (choice) {
-            case 1:
-                addStudent();
-                break;
+            case 1: addStudent(); break;
+            case 2: viewStudents(); break;
+            case 3: analyzeStudent(); break;
+            case 4: searchStudent(); break;
+            case 5: updateStudent(); break;
+            case 6: deleteStudent(); break;
+            case 7: showStatistics(); break;
 
-            case 2:
-                viewStudents();
-                break;
-
-            case 3:
-                analyzeStudent();
-                break;
-
-            case 4:
+            case 8:
                 printf("\nThank you for using the system!\n");
                 return 0;
 
