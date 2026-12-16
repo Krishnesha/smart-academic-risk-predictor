@@ -294,6 +294,183 @@ int predictCategory(Student s) {
     return result;
 }
 
+// Version 3.0: Predict one training record
+// while excluding it from the training data.
+int predictCategoryExcluding(int testIndex) {
+    Student test = {0};
+
+    test.attendance = training[testIndex].attendance;
+    test.marks = training[testIndex].marks;
+    test.assignments = training[testIndex].assignments;
+    test.hours = training[testIndex].hours;
+
+    double nearestDistance[K];
+    int nearestCategory[K];
+
+    for (int i = 0; i < K; i++) {
+        nearestDistance[i] = DBL_MAX;
+        nearestCategory[i] = -1;
+    }
+
+    for (int i = 0; i < N; i++) {
+        // Do not compare the test record with itself.
+        if (i == testIndex)
+            continue;
+
+        double d = calculateDistance(test, training[i]);
+
+        for (int j = 0; j < K; j++) {
+            if (d < nearestDistance[j]) {
+                for (int m = K - 1; m > j; m--) {
+                    nearestDistance[m] = nearestDistance[m - 1];
+                    nearestCategory[m] = nearestCategory[m - 1];
+                }
+
+                nearestDistance[j] = d;
+                nearestCategory[j] = training[i].category;
+                break;
+            }
+        }
+    }
+
+    int votes[3] = {0, 0, 0};
+
+    for (int i = 0; i < K; i++) {
+        if (nearestCategory[i] >= 0 &&
+            nearestCategory[i] < 3) {
+            votes[nearestCategory[i]]++;
+        }
+    }
+
+    int result = 0;
+
+    for (int i = 1; i < 3; i++) {
+        if (votes[i] > votes[result])
+            result = i;
+    }
+
+    return result;
+}
+
+
+// Version 3.0: Evaluate model performance
+void evaluateModel(void) {
+    int confusion[3][3] = {{0}};
+    int correct = 0;
+    int total = 0;
+
+    const char *categoryNames[3] = {
+        "ON TRACK",
+        "NEEDS SUPPORT",
+        "HIGH SUPPORT PRIORITY"
+    };
+
+    printf("\n========== AI MODEL EVALUATION ==========\n");
+
+    if (N < 2 || K < 1 || K >= N) {
+        printf("Not enough training records for evaluation.\n");
+        return;
+    }
+
+    for (int i = 0; i < N; i++) {
+        int actual = training[i].category;
+
+        if (actual < 0 || actual >= 3)
+            continue;
+
+        int predicted = predictCategoryExcluding(i);
+
+        confusion[actual][predicted]++;
+        total++;
+
+        if (actual == predicted)
+            correct++;
+    }
+
+    if (total == 0) {
+        printf("No valid records available for evaluation.\n");
+        return;
+    }
+
+    double accuracy = (double)correct / total * 100.0;
+
+    printf("\nTotal tested records: %d\n", total);
+    printf("Correct predictions: %d\n", correct);
+    printf("Incorrect predictions: %d\n", total - correct);
+    printf("Model Accuracy: %.2f%%\n", accuracy);
+
+    printf("\n========== CONFUSION MATRIX ==========\n");
+    printf("Rows = Actual, Columns = Predicted\n\n");
+
+    printf("%-25s %8s %8s %8s\n",
+           "ACTUAL", "ON TRACK", "NEEDS", "HIGH");
+
+    for (int i = 0; i < 3; i++) {
+        printf("%-25s", categoryNames[i]);
+
+        for (int j = 0; j < 3; j++) {
+            printf("%8d", confusion[i][j]);
+        }
+
+        printf("\n");
+    }
+
+    printf("\n========== CLASS METRICS ==========\n");
+
+    double macroPrecision = 0.0;
+    double macroRecall = 0.0;
+    double macroF1 = 0.0;
+
+    for (int i = 0; i < 3; i++) {
+        int truePositive = confusion[i][i];
+        int falsePositive = 0;
+        int falseNegative = 0;
+
+        for (int j = 0; j < 3; j++) {
+            if (j != i) {
+                falsePositive += confusion[j][i];
+                falseNegative += confusion[i][j];
+            }
+        }
+
+        double precision = 0.0;
+        double recall = 0.0;
+        double f1 = 0.0;
+
+        if (truePositive + falsePositive > 0) {
+            precision = (double)truePositive /
+                        (truePositive + falsePositive);
+        }
+
+        if (truePositive + falseNegative > 0) {
+            recall = (double)truePositive /
+                     (truePositive + falseNegative);
+        }
+
+        if (precision + recall > 0) {
+            f1 = 2.0 * precision * recall /
+                 (precision + recall);
+        }
+
+        macroPrecision += precision;
+        macroRecall += recall;
+        macroF1 += f1;
+
+        printf("\n%s\n", categoryNames[i]);
+        printf("Precision: %.2f%%\n", precision * 100.0);
+        printf("Recall:    %.2f%%\n", recall * 100.0);
+        printf("F1-score:  %.2f%%\n", f1 * 100.0);
+    }
+
+    printf("\n========== MACRO AVERAGE ==========\n");
+    printf("Precision: %.2f%%\n", macroPrecision / 3 * 100.0);
+    printf("Recall:    %.2f%%\n", macroRecall / 3 * 100.0);
+    printf("F1-score:  %.2f%%\n", macroF1 / 3 * 100.0);
+
+    printf("\n========================================\n");
+}
+
+
 /* Feature 4: Analyse student */
 
 void analyzeStudent() {
@@ -510,6 +687,7 @@ int main() {
         printf("6. Delete Student\n");
         printf("7. Academic Statistics\n");
         printf("8. Exit\n");
+        printf("9. AI Model Evaluation\n");
 
         printf("==========================================\n");
 
@@ -523,10 +701,11 @@ int main() {
             case 5: updateStudent(); break;
             case 6: deleteStudent(); break;
             case 7: showStatistics(); break;
-
-            case 8:
-                printf("\nThank you for using the system!\n");
-                return 0;
+            case 8: printf("\nThank you for using the system!\n");
+            return 0;
+            case 9: evaluateModel();
+            break;
+            
 
             default:
                 printf("\nInvalid choice. Try again.\n");
