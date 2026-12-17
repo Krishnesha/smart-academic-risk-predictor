@@ -30,7 +30,11 @@ Run:
 ./predictor
 
 ## Project Status
-Under Development
+**Completed – Version 4.0**
+
+The Smart Academic Risk Predictor has successfully completed Version 4.0, featuring academic performance analytics, student search and risk filtering, advanced statistics, and an improved interactive dashboard.
+
+All major features have been implemented, tested, and uploaded to GitHub.
 
 ## Author
 Krishnesha
