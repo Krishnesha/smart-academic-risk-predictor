@@ -2,3 +2,6 @@ main
 predictor
 *.o
 .DS_Store
+# Student data - keep private
+students.csv
+students_backup.csv

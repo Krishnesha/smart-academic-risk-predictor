@@ -1,0 +1,9 @@
+{
+  "name": "smart-academic-risk-predictor-v3-3",
+  "version": "3.3.0",
+  "private": true,
+  "description": "Local dashboard for the Smart Academic Risk Predictor C project",
+  "scripts": {
+    "start": "node server.js"
+  }
+}

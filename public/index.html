@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Academic Risk Predictor | Dashboard</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-icon">SA</div><div><strong>Smart Academic</strong><span>Risk Predictor</span></div></div>
+    <nav><a class="active" href="#overview">▦ &nbsp; Overview</a><a href="#students">♙ &nbsp; Students</a><a href="#add-student">＋ &nbsp; Add student</a></nav>
+    <div class="side-note"><span class="dot"></span> Local dashboard<br><small>Connected to students.csv</small></div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar"><div><p class="eyebrow">ACADEMIC ANALYTICS</p><h1>Dashboard</h1><p class="sub">A clear overview of student performance and predicted support needs.</p></div><button id="refreshBtn" class="button secondary">↻ Refresh data</button></header>
+
+    <section id="overview">
+      <div class="stats">
+        <article class="stat-card"><span class="stat-label">Registered students</span><strong id="totalStudents">0</strong><span class="stat-foot" id="recordCount">0 records</span></article>
+        <article class="stat-card"><span class="stat-label">Average attendance</span><strong id="avgAttendance">—</strong><span class="stat-foot">Across registered students</span></article>
+        <article class="stat-card"><span class="stat-label">Average marks</span><strong id="avgMarks">—</strong><span class="stat-foot">Internal marks out of 100</span></article>
+        <article class="stat-card"><span class="stat-label">Model</span><strong class="model-value">Weighted KNN</strong><span class="stat-foot">K = 3 · feature-weighted distance</span></article>
+      </div>
+
+      <div class="grid-two">
+        <article class="panel">
+          <div class="panel-head"><div><h2>Predicted risk distribution</h2><p>Based on the current student records</p></div><span class="pill">Live data</span></div>
+          <div id="riskChart" class="risk-chart"><div class="empty">No student records yet. Add a student to see the distribution.</div></div>
+          <div class="legend"><span><i class="green"></i> On track</span><span><i class="amber"></i> Needs support</span><span><i class="red"></i> High support priority</span></div>
+        </article>
+        <article class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Model information</h2>
+              <p>Live settings from the C program</p>
+            </div>
+          </div>
+
+          <div id="modelInfo" class="model-list">
+            <div><span>Algorithm</span><strong>Loading...</strong></div>
+          </div>
+
+          <p class="notice">
+            Predictions use synthetic reference examples and should be treated
+            as educational demonstrations, not verified academic assessments.
+          </p>
+        </article>
+      </div>
+    </section>
+
+
+    <section id="students" class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Registered students</h2>
+          <p>Student academic records and predicted risk categories</p>
+        </div>
+        <span class="pill">Live student data</span>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Name</th>
+              <th>Attendance</th>
+              <th>Marks</th>
+              <th>Assignments</th>
+              <th>Study hours</th>
+              <th>Predicted risk</th>
+            </tr>
+          </thead>
+          <tbody id="studentRows">
+            <tr><td colspan="7" class="empty">Loading students...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="add-student" class="panel form-panel">
+      <div class="panel-head">
+        <div>
+          <h2>Register a student</h2>
+          <p>Enter academic details to save a new student record.</p>
+        </div>
+      </div>
+
+      <form id="studentForm">
+        <label>
+          Student ID
+          <input type="number" name="id" min="0" step="1" required>
+        </label>
+
+        <label>
+          Student name
+          <input type="text" name="name" maxlength="49" required>
+        </label>
+
+        <label>
+          Attendance (%)
+          <input type="number" name="attendance" min="0" max="100" step="0.01" required>
+        </label>
+
+        <label>
+          Marks (out of 100)
+          <input type="number" name="marks" min="0" max="100" step="0.01" required>
+        </label>
+
+        <label>
+          Assignment completion (%)
+          <input type="number" name="assignments" min="0" max="100" step="0.01" required>
+        </label>
+
+        <label>
+          Daily study hours
+          <input type="number" name="hours" min="0" max="10" step="0.1" required>
+        </label>
+
+        <div class="form-actions">
+          <button type="submit" class="button primary">Save student</button>
+          <span id="formMessage" role="status"></span>
+        </div>
+      </form>
+    </section>
+
+    <section id="evaluation" class="panel evaluation-panel">
+      <div class="panel-head">
+        <div>
+          <h2>AI Model Evaluation</h2>
+          <p>Performance measured using the separate synthetic test dataset</p>
+        </div>
+        <span class="pill">Test results</span>
+      </div>
+
+      <div class="stats evaluation-stats">
+        <article class="stat-card">
+          <span class="stat-label">Test accuracy</span>
+          <strong id="modelAccuracy">—</strong>
+          <span class="stat-foot">Correct predictions</span>
+        </article>
+
+        <article class="stat-card">
+          <span class="stat-label">Macro precision</span>
+          <strong id="modelPrecision">—</strong>
+          <span class="stat-foot">Average precision across classes</span>
+        </article>
+
+        <article class="stat-card">
+          <span class="stat-label">Macro recall</span>
+          <strong id="modelRecall">—</strong>
+          <span class="stat-foot">Average recall across classes</span>
+        </article>
+
+        <article class="stat-card">
+          <span class="stat-label">Macro F1 score</span>
+          <strong id="modelF1">—</strong>
+          <span class="stat-foot">Combined precision and recall</span>
+        </article>
+      </div>
+
+      <p id="evaluationSummary" class="evaluation-summary">
+        Loading evaluation results...
+      </p>
+
+      <div class="grid-two evaluation-grid">
+        <article class="panel inner-panel">
+          <div class="panel-head">
+            <div>
+              <h2>Confusion matrix</h2>
+              <p>Actual categories compared with predicted categories</p>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Actual / Predicted</th>
+                  <th>On track</th>
+                  <th>Needs support</th>
+                  <th>High priority</th>
+                </tr>
+              </thead>
+              <tbody id="confusionMatrix">
+                <tr><td colspan="4" class="empty">Loading...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+
+        <article class="panel inner-panel">
+          <div class="panel-head">
+            <div>
+              <h2>Class-wise metrics</h2>
+              <p>Precision, recall and F1 for each category</p>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Category</th>
+                  <th>Precision</th>
+                  <th>Recall</th>
+                  <th>F1</th>
+                </tr>
+              </thead>
+              <tbody id="classMetrics">
+                <tr><td colspan="4" class="empty">Loading...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </div>
+
+      <p class="notice">
+        These results use synthetic demonstration data. They do not establish
+        real-world prediction accuracy or prove performance on actual students.
+      </p>
+    </section>
+  <script src="/app.js"></script>
+</main>
+</body>
+</html>
