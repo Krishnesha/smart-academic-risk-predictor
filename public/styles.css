@@ -66,3 +66,290 @@
     overflow-x: auto;
   }
 }
+
+/* Version 4.0 - Academic Performance Analytics */
+
+.analytics-panel {
+  margin-top: 20px;
+}
+
+.analytics-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+}
+
+.analytics-controls label {
+  font-size: 13px;
+  font-weight: 650;
+  color: #59657a;
+}
+
+.analytics-controls select {
+  min-width: 220px;
+  padding: 10px 13px;
+  border: 1px solid #dfe4ed;
+  border-radius: 8px;
+  background: white;
+  color: #172033;
+  font: inherit;
+  cursor: pointer;
+}
+
+.analytics-controls select:focus {
+  outline: none;
+  border-color: #7890ed;
+  box-shadow: 0 0 0 3px #3559d81a;
+}
+
+.performance-chart {
+  display: grid;
+  gap: 17px;
+  min-height: 80px;
+}
+
+.performance-row {
+  display: grid;
+  grid-template-columns: 145px minmax(80px, 1fr) 75px;
+  align-items: center;
+  gap: 13px;
+}
+
+.performance-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #59657a;
+  font-size: 12px;
+}
+
+.performance-track {
+  height: 13px;
+  background: #eef1f6;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.performance-fill {
+  height: 100%;
+  min-width: 2px;
+  background: linear-gradient(90deg, #5273ed, #8299f5);
+  border-radius: 20px;
+  transition: width 0.4s ease;
+}
+
+.performance-row strong {
+  font-size: 12px;
+  color: #172033;
+  text-align: right;
+}
+
+.chart-summary {
+  margin-top: 22px;
+  padding: 14px;
+  background: #eff3ff;
+  color: #3559d8;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+@media (max-width: 600px) {
+  .performance-row {
+    grid-template-columns: 95px minmax(50px, 1fr) 65px;
+    gap: 8px;
+  }
+
+  .analytics-controls {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .analytics-controls select {
+    width: 100%;
+  }
+}
+
+
+/* Version 4.0 - Student Search and Risk Filters */
+
+.student-filters {
+  display: flex;
+  gap: 14px;
+  margin: 20px 0;
+  flex-wrap: wrap;
+}
+
+.student-filters input,
+.student-filters select {
+  padding: 11px 14px;
+  border: 1px solid #dfe4ed;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #172033;
+  font: inherit;
+  font-size: 13px;
+}
+
+.student-filters input {
+  flex: 1;
+  min-width: 220px;
+}
+
+.student-filters select {
+  min-width: 210px;
+  cursor: pointer;
+}
+
+.student-filters input:focus,
+.student-filters select:focus {
+  outline: none;
+  border-color: #7890ed;
+  box-shadow: 0 0 0 3px #3559d81a;
+}
+
+@media (max-width: 600px) {
+  .student-filters {
+    flex-direction: column;
+  }
+
+  .student-filters input,
+  .student-filters select {
+    width: 100%;
+    box-sizing: border-box;
+  }
+}
+
+
+/* Version 4.0 - Advanced Statistics */
+
+.advanced-stats-panel {
+  margin-top: 20px;
+}
+
+.advanced-stats {
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+}
+
+.advanced-stats .stat-card {
+  min-width: 0;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.advanced-stats .stat-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 22px rgba(25, 40, 80, 0.08);
+}
+
+.advanced-stats .stat-card strong {
+  font-size: 25px;
+  overflow-wrap: anywhere;
+}
+
+.advanced-stats .stat-foot {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .advanced-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+
+/* Version 4.0 - Final Dashboard Polish */
+
+/* Sidebar navigation */
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sidebar-nav a {
+  display: block;
+  padding: 12px 14px;
+  border-radius: 9px;
+  color: #cbd5e1;
+  text-decoration: none;
+  font-size: 14px;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.sidebar-nav a:hover {
+  background: #263958;
+  color: #ffffff;
+}
+
+.sidebar-nav a.active {
+  background: #2b405f;
+  color: #ffffff;
+  font-weight: 650;
+}
+
+/* Consistent card appearance */
+.stat-card,
+.panel {
+  transition: box-shadow 0.2s ease;
+}
+
+.stat-card:hover,
+.panel:hover {
+  box-shadow: 0 6px 20px rgba(25, 40, 80, 0.05);
+}
+
+/* Responsive dashboard */
+@media (max-width: 900px) {
+  .main {
+    min-width: 0;
+  }
+
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .grid-two {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .main {
+    padding: 18px;
+  }
+
+  .topbar {
+    align-items: flex-start;
+    gap: 14px;
+    flex-direction: column;
+  }
+
+  .topbar h1 {
+    font-size: 25px;
+  }
+
+  .stats,
+  .advanced-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .panel {
+    padding: 16px;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+  }
+
+  .table-wrap table {
+    min-width: 650px;
+  }
+
+  .sidebar-nav a {
+    padding: 11px;
+  }
+}
+

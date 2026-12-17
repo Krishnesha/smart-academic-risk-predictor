@@ -9,7 +9,12 @@
 <body>
   <aside class="sidebar">
     <div class="brand"><div class="brand-icon">SA</div><div><strong>Smart Academic</strong><span>Risk Predictor</span></div></div>
-    <nav><a class="active" href="#overview">▦ &nbsp; Overview</a><a href="#students">♙ &nbsp; Students</a><a href="#add-student">＋ &nbsp; Add student</a></nav>
+    <nav class="sidebar-nav" aria-label="Main navigation">
+      <a class="active" href="#overview">▦ &nbsp; Overview</a>
+      <a href="#analytics">▤ &nbsp; Analytics</a>
+      <a href="#students">♙ &nbsp; Students</a>
+      <a href="#add-student">＋ &nbsp; Add student</a>
+    </nav>
     <div class="side-note"><span class="dot"></span> Local dashboard<br><small>Connected to students.csv</small></div>
   </aside>
 
@@ -23,6 +28,48 @@
         <article class="stat-card"><span class="stat-label">Average marks</span><strong id="avgMarks">—</strong><span class="stat-foot">Internal marks out of 100</span></article>
         <article class="stat-card"><span class="stat-label">Model</span><strong class="model-value">Weighted KNN</strong><span class="stat-foot">K = 3 · feature-weighted distance</span></article>
       </div>
+
+      <section class="advanced-stats-panel">
+        <div class="panel-head">
+          <div>
+            <h2>Advanced Statistics</h2>
+            <p>Additional insights from registered student records.</p>
+          </div>
+          <span class="pill">Version 4.0</span>
+        </div>
+
+        <div class="stats advanced-stats">
+          <article class="stat-card">
+            <span class="stat-label">Highest marks</span>
+            <strong id="highestMarks">—</strong>
+            <span class="stat-foot" id="highestMarksStudent">No data</span>
+          </article>
+
+          <article class="stat-card">
+            <span class="stat-label">Lowest marks</span>
+            <strong id="lowestMarks">—</strong>
+            <span class="stat-foot" id="lowestMarksStudent">No data</span>
+          </article>
+
+          <article class="stat-card">
+            <span class="stat-label">Highest attendance</span>
+            <strong id="highestAttendance">—</strong>
+            <span class="stat-foot" id="highestAttendanceStudent">No data</span>
+          </article>
+
+          <article class="stat-card">
+            <span class="stat-label">Average assignments</span>
+            <strong id="avgAssignments">—</strong>
+            <span class="stat-foot">Completion percentage</span>
+          </article>
+
+          <article class="stat-card">
+            <span class="stat-label">Average study hours</span>
+            <strong id="avgStudyHours">—</strong>
+            <span class="stat-foot">Hours per day</span>
+          </article>
+        </div>
+      </section>
 
       <div class="grid-two">
         <article class="panel">
@@ -51,6 +98,34 @@
     </section>
 
 
+    <section id="analytics" class="panel analytics-panel">
+      <div class="panel-head">
+        <div>
+          <h2>Academic Performance Analytics</h2>
+          <p>Compare academic indicators across registered students.</p>
+        </div>
+        <span class="pill">Version 4.0</span>
+      </div>
+
+      <div class="analytics-controls">
+        <label for="metricSelect">Select performance metric</label>
+        <select id="metricSelect">
+          <option value="attendance">Attendance (%)</option>
+          <option value="marks">Marks (out of 100)</option>
+          <option value="assignments">Assignment completion (%)</option>
+          <option value="hours">Daily study hours</option>
+        </select>
+      </div>
+
+      <div id="performanceChart" class="performance-chart">
+        <p class="empty">Loading performance data...</p>
+      </div>
+
+      <p id="chartSummary" class="chart-summary">
+        Performance analytics will appear here.
+      </p>
+    </section>
+
     <section id="students" class="panel">
       <div class="panel-head">
         <div>
@@ -58,6 +133,22 @@
           <p>Student academic records and predicted risk categories</p>
         </div>
         <span class="pill">Live student data</span>
+      </div>
+
+      <div class="student-filters">
+        <input
+          type="search"
+          id="studentSearch"
+          placeholder="Search by student name or ID..."
+          aria-label="Search students by name or ID"
+        >
+
+        <select id="riskFilter" aria-label="Filter students by risk">
+          <option value="all">All Risks</option>
+          <option value="ON TRACK">On Track</option>
+          <option value="NEEDS SUPPORT">Needs Support</option>
+          <option value="HIGH SUPPORT PRIORITY">High Support Priority</option>
+        </select>
       </div>
 
       <div class="table-wrap">
