@@ -9,6 +9,7 @@ const PUBLIC = path.join(ROOT, "public");
 const DB = path.join(ROOT, "students.csv");
 const PREDICTOR = path.join(ROOT, "predictor");
 const PORT = Number(process.env.PORT) || 3000;
+const READ_ONLY = process.env.DEMO_READ_ONLY === "true";
 
 if (!fs.existsSync(DB)) {
   fs.writeFileSync(DB, "", "utf8");
@@ -151,6 +152,11 @@ const server = http.createServer((req, res) => {
 
   // Existing student registration API.
   if (pathname === "/api/students" && req.method === "POST") {
+    if (READ_ONLY) {
+      return send(res, 403, {
+        error: "This public demo is read-only. Student registration is disabled."
+      });
+    }
     let body = "";
 
     req.on("data", chunk => {
