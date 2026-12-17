@@ -8,7 +8,7 @@ const ROOT = __dirname;
 const PUBLIC = path.join(ROOT, "public");
 const DB = path.join(ROOT, "students.csv");
 const PREDICTOR = path.join(ROOT, "predictor");
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 
 if (!fs.existsSync(DB)) {
   fs.writeFileSync(DB, "", "utf8");
@@ -277,7 +277,7 @@ const server = http.createServer((req, res) => {
   serveStatic(req, res);
 });
 
-server.listen(PORT, () => {
+server.listen(PORT, "0.0.0.0", () => {
   console.log(
     `Smart Academic Risk Predictor dashboard: http://localhost:${PORT}`
   );
